@@ -22,7 +22,6 @@ import static io.gravitee.policy.jsonvalidation.schema.SchemaResolverFactory.cre
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.github.fge.jackson.JsonLoader;
 import com.github.fge.jsonschema.core.exceptions.ProcessingException;
 import com.github.fge.jsonschema.core.report.ProcessingReport;
 import io.gravitee.common.http.MediaType;
@@ -41,6 +40,7 @@ import io.gravitee.policy.jsonvalidation.configuration.JsonValidationPolicyConfi
 import io.gravitee.policy.jsonvalidation.configuration.errorhandling.NativeErrorHandling;
 import io.gravitee.policy.jsonvalidation.handler.ValidationResultHandler;
 import io.gravitee.policy.jsonvalidation.handler.kafka.KafkaValidationResultHandler;
+import io.gravitee.policy.jsonvalidation.schema.ParsedSchemaCache;
 import io.gravitee.policy.jsonvalidation.schema.SchemaResolver;
 import io.gravitee.policy.jsonvalidation.schema.StaticSchema;
 import io.gravitee.policy.jsonvalidation.schema.ValidatableSchemaResolver;
@@ -64,6 +64,8 @@ public class JsonValidationPolicy extends JsonValidationPolicyV3 implements Http
     private final boolean straightRespond;
 
     private final SchemaResolver schemaResolver;
+
+    private final ParsedSchemaCache parsedSchemaCache = new ParsedSchemaCache();
 
     /**
      * Create a new JsonMetadata Policy instance based on its associated configuration
@@ -271,13 +273,13 @@ public class JsonValidationPolicy extends JsonValidationPolicyV3 implements Http
         return validatePayload(parsedSchema, jsonNode);
     }
 
-    // Parse the schema, reusing the parsed JsonNode for static schemas (parsed once, immutable per policy
-    // instance). Registry-resolved schemas are parsed per request since their content may change.
-    private static JsonNode parseSchema(Schema schema) throws IOException {
+    // Parse the schema once: a static schema keeps its own parsed tree, a registry-resolved schema is parsed once per
+    // distinct content, so a registry that starts returning another schema gets it parsed and used.
+    private JsonNode parseSchema(Schema schema) throws IOException {
         if (schema instanceof StaticSchema staticSchema) {
             return staticSchema.parsedSchema();
         }
-        return JsonLoader.fromString(schema.getContent());
+        return parsedSchemaCache.parse(schema.getContent());
     }
 
     // callers always supply pre-parsed nodes — validate() and validatePayload(Buffer,Schema) handle Buffer→JsonNode conversion
