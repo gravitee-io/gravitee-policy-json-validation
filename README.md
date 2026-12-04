@@ -433,6 +433,13 @@ spec:
 
 ## Changelog
 
+#### [4.0.1](https://github.com/gravitee-io/gravitee-policy-json-validation/compare/4.0.0...4.0.1) (2026-12-04)
+
+
+##### Bug Fixes
+
+* parse a schema-registry schema once per content instead of per message ([407bea6](https://github.com/gravitee-io/gravitee-policy-json-validation/commit/407bea66a6347bf637d6aace6a9f570b0edb0fe2))
+
 ### [4.0.0](https://github.com/gravitee-io/gravitee-policy-json-validation/compare/3.0.3...4.0.0) (2026-11-25)
 
 
